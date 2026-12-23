@@ -217,6 +217,9 @@ input[type=text],input[type=number],select{font:inherit;padding:11px 12px;border
 .order .badge{background:#e7eef8;border-radius:8px;padding:2px 8px;font-weight:700;font-size:15px;white-space:nowrap}
 .arrows{display:flex;gap:6px}
 .arrows button{width:46px;height:46px;border-radius:10px;border:0;background:#1d3f78;color:#fff;font-size:22px;cursor:pointer}
+.lkcard{background:#fffdf5;color:#2b2118;border:2px solid #e0cfa8;border-radius:14px;padding:16px 20px;font-size:20px;line-height:2.1}.lkb{display:inline-block;min-width:96px;min-height:40px;margin:0 3px;padding:3px 10px;border-radius:9px;border:2px dashed #c5283d;background:#fff;color:#c5283d;font:inherit;font-weight:700;line-height:1.3;vertical-align:middle;cursor:pointer}.lkb.voll{border-style:solid;color:#1d3b5c;border-color:#1d6fb8}.lkb.akt{box-shadow:0 0 0 3px #ffc845}
+.lko{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.lksol{font:500 19px/1.5 system-ui,sans-serif;display:block}.lksol i{opacity:.8}.flz>div{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid rgba(0,0,0,.14);padding:9px 0;font-size:18px}.flb{display:flex;gap:8px;flex:none}.flb .opt{padding:8px 12px;min-height:46px;font-size:16px}@media(max-width:760px){.flz>div{flex-direction:column;align-items:flex-start}}
+.fks{background:rgba(29,111,184,.12);border-left:5px solid #1d6fb8;border-radius:0 10px 10px 0;padding:10px 14px;margin:8px 0;font-size:19px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
 .opt{font:inherit;font-weight:700;font-size:21px;padding:18px;border-radius:14px;border:3px solid #b9cbe2;background:#fff;color:#0f2a52;cursor:pointer}
 .opt.sel{border-color:var(--red);background:#fde9ec}
@@ -2731,10 +2734,15 @@ function mapPicker(id, onPick, opts){ const el = document.getElementById(id), in
 
 /* ================= Runden bauen (nur Spielleitung) ================= */
 function pick(a, n){ return shuffle(a).slice(0, n); }
+const TX = {"post": "¡La postal del reno Nico se ha mojado! Tocad un hueco y elegid la palabra correcta.", "flunk": "Nico cuenta historias del viaje. ¿Qué es verdad y qué es un cuento de renos?", "funk": "Nico envía mensajes por radio. ¿Dónde está? Con menos mensajes ganáis más puntos.", "luecke": "Hueco", "welch": "¿Qué palabra va en el hueco", "ab": "Entregar", "echt": "✔ verdad", "falsch": "🤥 cuento", "wE": "Verdad", "wF": "Cuento", "mehr": "📻 Otro mensaje", "spruch": "Mensaje", "richtig": "correctas", "von": "de", "tipp": "respuesta", "nach": "con", "f1": "mensaje", "fn": "mensajes", "land": "Solución"};
+function lkT(x, lv){ const T = [""], G = []; let last = 0; x.replace(/\{\{(\d):(.+?)\}\}/g, (m, l, g, i) => { T[T.length - 1] += x.slice(last, i); last = i + m.length; const o = g.split("|"); if (+l <= lv) { G.push(o); T.push(""); } else T[T.length - 1] += o[0]; return m; }); T[T.length - 1] += x.slice(last); return { T, G }; }
 function buildRound(kind, key, lv){ const K = D.kinds[kind];
   const base = { kind, title: K[1], icon: K[0], lv };
-  if (kind === "ortung") { const o = D.O[key]; return { pub: { ...base, text: o.text, hint: null, dur: D.times.ortung }, sol: { lat: o.lat, lon: o.lon, place: o.place, out: !!o.out, fact: o.fact, src: o.src } }; }
-  if (kind === "schaetzen") { const s = D.S[key]; return { pub: { ...base, text: s.q, unit: s.unit, opts: null, year: !!s.year, dur: D.times.schaetzen }, sol: s }; }
+  if (kind === "ortung") { const o = D.O[key]; return { pub: { ...base, text: o.text, hint: lv === 1 ? o.cont : null, dur: D.times.ortung }, sol: { lat: o.lat, lon: o.lon, place: o.place, out: !!o.out, fact: o.fact, src: o.src } }; }
+  if (kind === "schaetzen") { const s = D.S[key]; return { pub: { ...base, text: s.q, unit: s.unit, opts: lv === 1 ? s.opts : null, year: !!s.year, dur: D.times.schaetzen }, sol: s }; }
+  if (kind === "post") { const s = D.post[key], g = lkT(s.x, lv); return { pub: { ...base, text: TX.post, T: g.T, opts: g.G.map(o => shuffle(o)), dur: D.times.post[lv] }, sol: { T: g.T, r: g.G.map(o => o[0]), fact: s.fact, src: s.src } }; }
+  if (kind === "flunk") { const s = D.flunk[key], z = shuffle(s.z.slice(0, { 1: 4, 2: 6, 3: 8 }[lv])); return { pub: { ...base, text: TX.flunk, z: z.map(q => q.s), dur: D.times.flunk[lv] }, sol: { z, fact: "", src: s.src } }; }
+  if (kind === "funk") { const s = D.funk[key]; return { pub: { ...base, text: TX.funk, h: s.h, opts: shuffle(s.o), dur: D.times.funk }, sol: s }; }
   if (kind === "memory") { const pairs = D.memory[lv].slice(); let cards = []; pairs.forEach((p, i) => { cards.push({ p: i, t: p[0] }); cards.push({ p: i, t: p[1] }); });
     return { pub: { ...base, text: "Formad parejas: ¿dónde es típica cada palabra o costumbre?", cards: shuffle(cards), dur: D.times.memory[lv] }, sol: { pairs, fact: "Un mismo idioma, muchas Navidades: el belén de España es el nacimiento de México y el pesebre de Colombia.", src: D.memorySrc } }; }
   if (kind === "zeitstrahl") { const yrs = D.tlLevel[lv]; const items = D.timeline.filter(t => yrs.includes(t[0])); return { pub: { ...base, text: "Ordenad los acontecimientos: el más antiguo arriba.", items: shuffle(items.map(t => ({ id: String(t[0]), t: t[1] }))), dur: D.times.zeitstrahl }, sol: { order: items.map(t => String(t[0])), items, fact: "La lotería de Navidad es más antigua que casi todas las demás tradiciones de esta lista: se sorteó por primera vez en Cádiz en 1812.", src: D.tlSrc } }; }
@@ -2762,8 +2770,12 @@ function distScore(d, lv){ const [R, X] = ORT[lv]; return d <= R ? 100 : Math.ma
 function orderScore(got, want){ if (!got || got.length !== want.length) return 0; const pos = {}; got.forEach((g, i) => pos[g] = i); let ok = 0, tot = 0; for (let i = 0; i < want.length; i++) for (let j = i + 1; j < want.length; j++) { tot++; if (pos[want[i]] < pos[want[j]]) ok++; } return Math.round(100 * ok / tot); }
 function score(R, a){ const p = R.pub, s = R.sol, lv = p.lv; if (a == null) return { pts: 0, info: "sin respuesta" };
   switch (p.kind) {
+    case "post": { const n = s.r.filter((r, i) => a.u && a.u[i] === r).length; return { pts: Math.round(100 * n / s.r.length), info: n + " " + TX.von + " " + s.r.length + " " + TX.richtig }; }
+    case "flunk": { const n = s.z.filter((q, i) => a.u && a.u[i] === (q.r ? 1 : 0)).length, m = s.z.length; return { pts: Math.max(0, Math.round(200 * n / m - 100)), info: n + " " + TX.von + " " + m + " " + TX.richtig }; }
+    case "funk": { const k = Math.max(1, a.k || 1); return { pts: a.o === s.ok ? { 1: 100, 2: 75, 3: 50 }[k] : 0, info: TX.tipp + ": " + (a.o || "–") + " (" + TX.nach + " " + k + " " + (k === 1 ? TX.f1 : TX.fn) + ")" }; }
     case "ortung": { if (!a.lat && a.lat !== 0) return { pts: 0, info: "ningún lugar marcado" }; const d = hav(a.lat, a.lon, s.lat, s.lon); return { pts: distScore(d, lv), info: "a " + fmtInt(d) + " km", d }; }
     case "schaetzen": {
+      if (lv === 1 && p.opts) { const i = a.i; return { pts: i === s.ok ? 100 : (Math.abs(i - s.ok) === 1 ? 40 : 0), info: "respuesta: " + (p.opts[i] || "–") }; }
       const v = Number(a.v); if (!(v > 0)) return { pts: 0, info: "ningún número" }; let pts; if (v >= s.lo && v <= s.hi) pts = 100; else if (s.year) { const dd = v < s.lo ? s.lo - v : v - s.hi; pts = Math.max(0, Math.round(100 - dd * { 1: 4, 2: 8, 3: 15 }[lv])); } else { const r = v < s.lo ? s.lo / v : v / s.hi; pts = Math.max(0, Math.round(100 * (1 - Math.log10(r) / { 1: 1, 2: 0.6, 3: 0.35 }[lv]))); } return { pts, info: "estimación: " + (s.year ? String(Math.round(v)) : fmtInt(v)) }; }
     case "memory": { const all = a.found === a.total; let pts = Math.round(70 * a.found / a.total); if (all) pts += Math.round(20 * Math.min(1, a.total / Math.max(a.moves, a.total))) + Math.round(10 * Math.max(0, a.left) / p.dur); return { pts: Math.min(100, pts), info: `${a.found} de ${a.total} parejas, ${a.moves} intentos` }; }
     case "zeitstrahl": case "countdown": { const pts = orderScore(a.order, s.order); return { pts, info: pts === 100 ? "todo correcto" : pts + " % bien ordenado" }; }
@@ -2774,6 +2786,9 @@ function score(R, a){ const p = R.pub, s = R.sol, lv = p.lv; if (a == null) retu
   } return { pts: 0, info: "" }; }
 function solText(R){ const p = R.pub, s = R.sol;
   switch (p.kind) {
+    case "post": return `<span class="lksol">${s.T.map((x, i) => esc(x) + (i < s.r.length ? "<b>" + esc(s.r[i]) + "</b>" : "")).join("")}</span>`;
+    case "flunk": return `<span class="lksol">${s.z.map(q => (q.r ? "✔ <b>" + TX.wE : "🤥 <b>" + TX.wF) + ":</b> " + esc(q.s) + " <i>" + esc(q.e) + "</i>").join("<br>")}</span>`;
+    case "funk": return TX.land + ": " + esc(s.ok);
     case "ortung": return "Solución: " + s.place + (s.out ? "<br><span style=\"color:#ffb3a7\">⚠️ Ojo: este lugar está fuera del mundo hispanohablante.</span>" : "");
     case "schaetzen": return "Solución: " + s.show + (p.unit ? " " + p.unit : "");
     case "memory": return s.pairs.map(x => x[0] + " = " + x[1]).join(" · ");
@@ -2795,8 +2810,22 @@ function playRound(p, target, submit, who){ let sent = false; const send = a => 
   let getPartial = () => null; const tb = timerBox(p.dur, () => send(getPartial()));
   const box = h => target(`<div class="card">${headHTML(p, tb, who)}${h}</div>`);
   if (p.kind === "ortung") { let pick = null;
-    box(`<p class="task">${esc(p.text)}</p>${mapHTML("pm")}<div class="maptools"><span class="note">1.er toque = ampliar · 2.º toque = poner la bandera</span><span class="sp"></span><button class="btn light small" id="zo">🔍 Alejar</button><button class="btn gold" id="ok" disabled>📍 ¡Aquí es!</button></div>`);
+    box(`<p class="task">${esc(p.text)}</p>${p.hint ? `<p><b>Pista:</b> ${esc(p.hint)}</p>` : ""}${mapHTML("pm")}<div class="maptools"><span class="note">1.er toque = ampliar · 2.º toque = poner la bandera</span><span class="sp"></span><button class="btn light small" id="zo">🔍 Alejar</button><button class="btn gold" id="ok" disabled>📍 ¡Aquí es!</button></div>`);
     const mp = mapPicker("pm", (la, lo) => { pick = { lat: la, lon: lo }; $("#ok").disabled = false; }); $("#zo").onclick = () => mp.out(); $("#ok").onclick = () => send(pick); getPartial = () => pick; }
+  else if (p.kind === "post") { const u = {}, n = p.opts.length; let akt = 0;
+    box(`<p class="task">${esc(p.text)}</p><div class="lkcard">${p.T.map((x, i) => esc(x) + (i < n ? `<button class="lkb" data-l="${i}"></button>` : "")).join("")}</div><p id="lkq" style="margin:12px 0 0"></p><div class="opts lko" id="lkw"></div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn gold" id="ok" disabled>${TX.ab}</button></div>`);
+    const arr = () => p.opts.map((_, i) => u[i] || null);
+    const zeig = () => { document.querySelectorAll(".lkb").forEach(b => { const i = +b.dataset.l; b.textContent = u[i] || TX.luecke + " " + (i + 1); b.classList.toggle("voll", !!u[i]); b.classList.toggle("akt", i === akt); });
+      $("#lkq").innerHTML = `<b>${TX.welch} ${akt + 1}?</b>`; $("#lkw").innerHTML = p.opts[akt].map((o, j) => `<button class="opt ${u[akt] === o ? "sel" : ""}" data-j="${j}">${esc(o)}</button>`).join("");
+      document.querySelectorAll("#lkw .opt").forEach(b => b.onclick = () => { u[akt] = p.opts[akt][+b.dataset.j]; for (let k = 1; k < n; k++) { const i = (akt + k) % n; if (!u[i]) { akt = i; break; } } zeig(); }); $("#ok").disabled = Object.keys(u).length < n; };
+    document.querySelectorAll(".lkb").forEach(b => b.onclick = () => { akt = +b.dataset.l; zeig(); }); $("#ok").onclick = () => send({ u: arr() }); getPartial = () => ({ u: arr() }); zeig(); }
+  else if (p.kind === "flunk") { const u = p.z.map(() => null);
+    box(`<p class="task">${esc(p.text)}</p><div class="flz">${p.z.map((s, i) => `<div><span>${esc(s)}</span><span class="flb"><button class="opt" data-i="${i}" data-v="1">${TX.echt}</button><button class="opt" data-i="${i}" data-v="0">${TX.falsch}</button></span></div>`).join("")}</div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn gold" id="ok" disabled>${TX.ab}</button></div>`);
+    document.querySelectorAll(".flb .opt").forEach(b => b.onclick = () => { const i = +b.dataset.i; u[i] = +b.dataset.v; document.querySelectorAll(`.flb .opt[data-i="${i}"]`).forEach(x => x.classList.toggle("sel", x === b)); $("#ok").disabled = u.includes(null); }); $("#ok").onclick = () => send({ u }); getPartial = () => ({ u }); }
+  else if (p.kind === "funk") { let k = 1, sel = null;
+    box(`<p class="task">${esc(p.text)}</p><div id="fkh"></div><div class="row" style="margin:10px 0"><button class="btn ice" id="fkm">${TX.mehr}</button></div><div class="opts">${p.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn gold" id="ok" disabled>${TX.ab}</button></div>`);
+    const zeig = () => { $("#fkh").innerHTML = p.h.slice(0, k).map((h, i) => `<div class="fks"><b>📻 ${TX.spruch} ${i + 1}:</b> ${esc(h)}</div>`).join(""); $("#fkm").disabled = k >= p.h.length; }; zeig();
+    $("#fkm").onclick = () => { k++; zeig(); }; document.querySelectorAll(".opt").forEach(b => b.onclick = () => { document.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); sel = p.opts[+b.dataset.i]; $("#ok").disabled = false; }); $("#ok").onclick = () => send({ o: sel, k }); getPartial = () => sel ? { o: sel, k } : null; }
   else if (p.kind === "schaetzen") { if (p.opts) { let sel = null; box(`<p class="task">${esc(p.text)}</p><div class="opts">${p.opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn gold" id="ok" disabled>Entregar</button></div>`);
       document.querySelectorAll(".opt").forEach(b => b.onclick = () => { document.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); sel = +b.dataset.i; $("#ok").disabled = false; }); $("#ok").onclick = () => send({ i: sel }); getPartial = () => sel == null ? null : { i: sel }; }
     else { box(`<p class="task">${esc(p.text)}</p><div class="row"><input type="text" inputmode="decimal" id="num" placeholder="número" style="font-size:26px;width:220px">${p.year ? "" : `<select id="mul" style="font-size:22px"><option value="1">–</option><option value="1000">mil</option><option value="1000000">millones</option><option value="1000000000">mil millones</option></select>`}<b>${esc(p.unit)}</b></div>${p.year ? `<p class="note">Escribid un año, p. ej. 1950.</p>` : `<p class="note">Ejemplo: «3,5» y «millones» = 3.500.000</p>`}<div class="row"><span class="sp"></span><button class="btn gold" id="ok">Entregar</button></div>`);
@@ -2887,14 +2916,14 @@ let H = null, HN = null, HT = null, BEAM = null;
 function hostSetup2(m){ if (!ensureData()) return home(); app(`<div class="brand">${esc(D.title)}<small>${m === "solo" ? "Individual" : "Paso 2 de 2: Ajustes"}</small></div>
   <div class="card" style="max-width:880px;margin:18px auto">
    <div class="field"><div class="note" style="font-size:17px;color:inherit">${m === "solo" ? L_.soloInfo : `<b>Modo de juego:</b> ` + ({net:"🌐 Multijugador por internet",lan:"🏫 Multijugador en la red del colegio",beamer:"🖥️ Un ordenador, por turnos"})[m]} ${IS_LEIT && !SOLO_ONLY ? `<a href="#" style="margin-left:10px" onclick="hostSetup();return false">↩ elegir otro modo</a>` : ""}</div><input type="radio" name="md" value="${m}" checked style="display:none"></div>
-   <div class="field"><span class="t">Duración</span><div class="seg"><input type="radio" name="st" id="st3" value="3"><label for="st3">3 etapas (aprox. 45–55 min)</label><input type="radio" name="st" id="st5" value="5" checked><label for="st5">5 etapas (aprox. 75–90 min)</label></div></div>
+   <div class="field"><span class="t">Duración</span><div class="seg"><input type="radio" name="st" id="st3" value="3"><label for="st3">3 etapas (aprox. 55–70 min)</label><input type="radio" name="st" id="st5" value="5" checked><label for="st5">5 etapas (aprox. 90–115 min)</label></div></div>
    <div class="field"><span class="t">Nivel (igual para todos los equipos)</span><div class="seg">${[1,2,3].map(l => `<input type="radio" name="lv" id="lv${l}" value="${l}" ${l === 2 ? "checked" : ""}><label for="lv${l}">${D.levels[l].icon} ${D.levels[l].name}</label>`).join("")}</div></div>
    <div class="field"><span class="t">Extras</span><div class="seg"><input type="checkbox" id="cu" checked><label for="cu">🌬️ Viento a favor (ayuda para los últimos equipos)</label><input type="checkbox" id="jk" checked><label for="jk">🦌 Comodín «Prestar un reno»</label></div></div>
    <div class="row" style="margin-top:18px"><button class="btn light" onclick="home()">Volver</button><span class="sp"></span><button class="btn big gold" onclick="hostCreate()">Abrir la partida ✨</button></div></div>`); { const cu = $("#cu"); if (cu && m === "solo") cu.closest(".field").style.display = "none"; } }
 function val(n){ const e = document.querySelector(`input[name=${n}]:checked`); return e ? e.value : null; }
 function newCode(){ const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
 function hostCreate(){ const cfg = { mode: val("md"), stages: +val("st"), lv: +val("lv"), catchup: $("#cu").checked, joker: $("#jk").checked };
-  const rounds = []; D.stages[cfg.stages].forEach((st, si) => st.rounds.forEach(r => rounds.push({ si, kind: r[0], key: r[1] })));
+  const rounds = []; D.stages[cfg.stages].forEach((st, si) => st.rounds.filter(r => (r[2] || 1) <= +cfg.lv).forEach(r => rounds.push({ si, kind: r[0], key: r[1] })));
   H = { cfg, code: NETM(cfg) ? newCode() : null, teams: {}, order: [], rounds, ri: -1, phase: "lobby", cur: null, log: [] }; H.hist = []; if (cfg.mode === "solo") { cfg.catchup = false; cfg.joker = false; return soloTeam(); } hostStart(); }
 function hostResume(){ if (!ensureData()) return home(); H = LS.get("nv2_host"); if (!H) return home(); hostStart(true); }
 function save(){ const c = H.cur ? { ...H.cur } : null; LS.set("nv2_host", { ...H, cur: c }); }
@@ -2975,7 +3004,7 @@ function hostRender0(){ if (!H) return; const st = D.stages[H.cfg.stages]; const
     let vis = "";
     if (p.kind === "ortung") { vis = mapHTML("rm", ans.filter(x => x.a.a).map(x => pinHTML(x.a.a.lat, x.a.a.lon, x.t.icon, x.t.name)).join("") + pinHTML(s.lat, s.lon, "⭐", s.place, "target") + (() => { const [x, y] = xy(s.lat, s.lon); const w = ORT[p.lv][0] / 20037 * 100 * 2; return `<div class="ring" style="left:${x}%;top:${y}%;width:${w}%;aspect-ratio:1"></div>`; })()); }
     else if (p.kind === "emoji" && p.lv >= 2) { vis = mapHTML("rm", ans.flatMap(x => (x.a.a && x.a.a.ans || []).filter(Boolean).map(q => pinHTML(q.lat, q.lon, x.t.icon, ""))).join("") + s.items.map(it => pinHTML(it.lat, it.lon, "⭐", it.ok, "target")).join("")); }
-    app(`${top}<div class="dark"><div class="row"><span class="kind"><span class="emo">${p.icon}</span>Solución: ${esc(p.title)}</span></div>${p.kind === "ortung" ? `<p class="task" style="font-size:22px">${esc(p.text)}</p>` : ""}<h2 style="margin-top:8px">${solText(H.cur) || "¡Hecho!"}</h2>${vis}<div class="fact">💡 ${esc(s.fact)}<div class="src">Fuente: ${esc(s.src)}</div></div></div>
+    app(`${top}<div class="dark"><div class="row"><span class="kind"><span class="emo">${p.icon}</span>Solución: ${esc(p.title)}</span></div>${p.kind === "ortung" ? `<p class="task" style="font-size:22px">${esc(p.text)}</p>` : ""}<h2 style="margin-top:8px">${solText(H.cur) || "¡Hecho!"}</h2>${vis}<div class="fact">${s.fact ? "💡 " + esc(s.fact) : ""}<div class="src">Fuente: ${esc(s.src)}</div></div></div>
       <div class="dark"><table>${ans.map(x => `<tr><td><span class="emo" style="font-size:24px">${x.t.icon}</span> ${esc(x.t.name)}</td><td>${esc(x.a.info)}${x.a.wind ? " 🌬️" : ""}</td><td class="pts" style="text-align:right">+${x.a.pts}</td></tr>`).join("")}</table></div>
       <div class="row"><span class="sp"></span><button class="btn big gold" onclick="afterReveal()">Siguiente ▶</button></div>`); return; }
   if (H.phase === "end") { const s = standings(); const g = classGoal(); const ok = g.got >= g.goal;
@@ -3058,7 +3087,7 @@ function vbEnd(){ const a = $("#app"); if (!a || $("#vbend")) return; const box 
 function importResults(files){ VB.readFiles(files).then(arr => { const ok = arr.filter(x => x.d && x.d.sp === SPK && x.d.team && x.d.cfg), bad = arr.filter(x => !(x.d && x.d.sp === SPK && x.d.team && x.d.cfg)).map(x => x.name);
   if (!ok.length) { const e = $("#impm"); if (e) e.textContent = L_.impNone; return; }
   const c0 = ok[0].d.cfg; const cfg = { mode: "import", stages: D.stages[c0.stages] ? c0.stages : 5, lv: D.levels[c0.lv] ? c0.lv : 2, catchup: false, joker: false };
-  const rounds = []; D.stages[cfg.stages].forEach((st, si) => st.rounds.forEach(r => rounds.push({ si, kind: r[0], key: r[1] })));
+  const rounds = []; D.stages[cfg.stages].forEach((st, si) => st.rounds.filter(r => (r[2] || 1) <= +cfg.lv).forEach(r => rounds.push({ si, kind: r[0], key: r[1] })));
   if (HN) { try { HN.destroy(); } catch (e) {} HN = null; }
   H = { cfg, code: null, teams: {}, order: [], rounds, ri: rounds.length - 1, phase: "end", cur: null, log: [], hist: [], warn: [], bad };
   ok.forEach(x => { const d = x.d, id = "t" + rid(); let name = String(d.team.name || "Team").slice(0, 22); while (teamsArr().some(t => t.name.replace(/ ⚠$/, "") === name)) name += "²";
